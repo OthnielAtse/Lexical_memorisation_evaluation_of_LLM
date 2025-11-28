@@ -1,0 +1,14 @@
+# Environnement virtuel
+.venv/
+
+# Cache Python
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Environnements / outils
+.ipynb_checkpoints/
+.env
+
+# IDE
+.vscode/
