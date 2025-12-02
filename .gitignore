@@ -1,6 +1,9 @@
 # Environnement virtuel
 .venv/
 
+# Output et data
+Output/
+data/
 # Cache Python
 __pycache__/
 **/__pycache__/

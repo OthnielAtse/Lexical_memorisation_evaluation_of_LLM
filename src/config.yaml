@@ -1,0 +1,65 @@
+# --- corpus configuration ---
+  # wordnet cache
+wordnet_dataset_file: "wordnet_dataset.json"
+
+# --- model configuration ---
+llama2_13b: &llama2_13b
+  name: "llama2:13b"
+  key: "llama2_13b"
+
+model: *llama2_13b
+
+models:
+  - *llama2_13b
+
+base_url: "http://dockergpu1.pedagogie.sandbox.univ-tours.fr:11434/"
+
+config_file : "config.yaml"
+
+# --- template configuration ---
+# tag setting
+# t_desc: "⇒"  # "<description> tag <word>"
+t_desc: "==>"  # "<description> tag <word>"
+t_nl_desc: "can be called as"  # "can be referred to as"
+
+# description to word, support and query template
+
+# d2w_s_template: "$description ${t_nl_desc} $word"
+# d2w_init_instr: " You are an english language expert, respond with one english lexeme without any comment and explanation.
+#                   According to the given definition give the corresponding lexeme."
+d2w_s_template: "$description ${t_desc} $word"
+d2w_q_template: "You are an English lexical expert.
+                 Given the definition below, return the corresponding English lexeme.
+                 Output only one lexeme. No phrases, no comments, no punctuation.
+                 Do not output more than one word. Output nothing except the lexeme
+
+                 $description ${t_desc}"
+
+# --- embedding configuration ---
+# datasets
+dataset_wordnet: &dataset_wordnet
+  name: "wordnet"
+  corpus_name: "wordnet"
+
+# wordnet samples
+synset_samples_0: &synset_samples_0 null
+
+# manual samples
+manual_samples_0: &manual_samples_0 null
+
+# embedding setting
+revdict: &revdict
+  task: "d2w"
+  model: ${llama2_13b}
+  dataset: *dataset_wordnet
+  filter: null
+  support_dataset:
+    synset_samples: *synset_samples_0
+    n_samples: 24  # 0: no support demo; n >= 1: n support demos randomly selected from the dataset;
+    manual_samples: *manual_samples_0
+  query_dataset:
+    synset_samples: *synset_samples_0
+    n_samples: 10  # 0: all samples in the dataset; n >= 1: n samples randomly selected from the dataset;
+    manual_samples: *manual_samples_0
+
+gen_conf: *revdict # General configuration to execute all the pipeline 

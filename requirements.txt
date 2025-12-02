@@ -1,7 +1,15 @@
-#pip freeze > requirements.txt after pip installation
-
+antlr4-python3-runtime==4.9.3
+certifi==2025.11.12
+charset-normalizer==3.4.4
 click==8.3.1
+fire==0.7.1
+idna==3.11
 joblib==1.5.2
 nltk==3.9.2
+omegaconf==2.3.0
+PyYAML==6.0.3
 regex==2025.11.3
+requests==2.32.5
+termcolor==3.2.0
 tqdm==4.67.1
+urllib3==2.5.0

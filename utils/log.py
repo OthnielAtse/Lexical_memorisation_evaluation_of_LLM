@@ -2,6 +2,42 @@ from logging import Logger
 from typing import Iterable, Optional
 from tqdm import tqdm
 import logging
+from logging import Logger, StreamHandler
+
+
+def init_logger(logger: Logger,
+                level: int = logging.INFO,
+                verbose: bool = True) -> Logger:
+    if verbose:
+        logger.setLevel(level)
+    return logger
+
+
+class TqdmHandler(StreamHandler):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+    def emit(self, record):
+        try:
+            msg = self.format(record)
+            tqdm.write(msg)
+            self.flush()
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except Exception:
+            self.handleError(record)
+
+
+def get_logger(name: Optional[str] = None) -> Logger:
+    logger = logging.getLogger(name)
+    if name is None:
+        logging.basicConfig(
+            format="[%(asctime)s %(levelname)s] %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S",
+            handlers=[TqdmHandler()]
+        )
+    return logger
 
 def progress_bar(logger: Logger,
                  iterator: Iterable = None,
@@ -21,3 +57,7 @@ def progress_bar(logger: Logger,
         leave=leave,
         **kwargs
     )
+
+
+
+logger = get_logger()
