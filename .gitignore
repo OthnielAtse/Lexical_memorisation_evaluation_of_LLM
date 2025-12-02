@@ -2,7 +2,7 @@
 .venv/
 
 # Output et data
-Output/
+output/
 data/
 # Cache Python
 __pycache__/

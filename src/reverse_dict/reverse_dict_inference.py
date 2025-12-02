@@ -76,7 +76,7 @@ def generate(
         prompt = prepare_one_prompt(cfg, support_prompt, q_data)
         generation = format_generation(model.generate(prompt=prompt))
 
-        logger.info({'generation' :{generation}, 'true lexem': q_data['word']})
+        logger.info({'generation' :{generation}, 'true lexem': q_data['word'], 'defintion': q_data['description']})
 
         results.append({
             "task": cfg.gen_conf.task,

@@ -1,6 +1,5 @@
 
 from omegaconf import DictConfig
-from utils import logger
 import sys
 
 
@@ -11,9 +10,13 @@ def load_corpus(cfg: DictConfig):
 def wordnet(cfg: DictConfig) -> None:
     from .wordnet import (
         wordnet_all_dataset
-    )    
-
-    dataset = wordnet_all_dataset(cfg.cache_path, reload=True)
+    )   
+    from utils import CACHE, CORPUS, logger
+    fmt = cfg.get("corpus")
+    data_file = f"{fmt}_dataset_file" # ex. wordnet_dataset_file
+    # root_path = CACHE  if fmt=="wordnet" else CORPUS
+    # task_file = root_path 
+    dataset = wordnet_all_dataset(cfg.cache_path, data_file, reload=True)
     n_with_examples = 0
     for data in dataset:
         # logger.info(f"{data['synset']}, {data['word']}, {data['lemmas']}")
