@@ -1,5 +1,5 @@
 # 1) Load wornet dataset 
-python -m src.run corpus --name=wordnet
+python -m src.run corpus --corpus=wordnet
 
 # 2) Reverse Dictionnary
 # python -m src.run reverse_dictonnary --lab=inference --func=init_inference --corpus=wordnet --model=llama2_13b --task=d2w --runs=1 --demos=1 --queries=10

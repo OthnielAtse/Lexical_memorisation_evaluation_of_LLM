@@ -17,7 +17,7 @@ models:
   - *llama2_13b
   - *qwen2_5-coder_14b
 
-base_url: "http://dockergpu1.pedagogie.sandbox.univ-tours.fr:11434/"
+base_url: "http://dockergpu1.pedagogie.sandbox.univ-tours.fr:11434"
 
 config_file : "config.yaml"
 
@@ -35,9 +35,8 @@ t_nl_desc: "can be called as"  # "can be referred to as"
 # system_prompt : "You are an English lexical expert. You will receive definitions or questions. Respond with
 #                  No explanations, no comments, no punctuation, no line breaks."
 
-g_system_prompt : "You are an English lexical expert"
+g_system_prompt : "You are an English lexical expert" # general system prompt
 
-d2w_output_format : ""
 d2w_system_prompt : " ${g_system_prompt}. You will receive definitions or questions. Given the definition, 
                         return the corresponding English lexeme. Do not output more than one word.
                         No explanations, no comments, no punctuation, no line breaks are needed.
@@ -48,15 +47,13 @@ d2w_q_template:    "Give the lexeme corresponding to the following defintion : $
 d2w_desc_template: "corresponding lexeme to the given defintion, str"
 
 
-w2w_output_format : ""
 w2w_system_prompt : "${g_system_prompt}. "
-w2w_s_template:    "are '$word' and '$word' semantically close ? Yes"
+w2w_s_template:    "are '$word_1' and '$word_2' semantically close ? '$answer"
 w2w_q_template:    "Please respond with 'Yes or 'No' to the following question: Is '$word' an
                    existing word in English ?"
 w2w_desc_template: "corresponding lexeme to the given defintion, str"
 
 
-nw_output_format : ""
 nw_system_prompt : "${g_system_prompt}."
 nw_s_template:   "Please respond with 'Yes or 'No' to the following question: Is '$word' an
                  existing word in English ?"

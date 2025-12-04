@@ -66,17 +66,15 @@ def format_generation(generation: str) -> str:
 # -------------------- Model Functions --------------------
 def generate(
         cfg: DictConfig,
-        model: OllamaModel,
         support_dataset: List,
         query_dataset: List
 ) -> List:
     results = []
     support_prompt = prepare_support_prompt(cfg, support_dataset)
     for q_data in progress_bar(logger, query_dataset):
-        prompt = prepare_one_prompt(cfg, support_prompt, q_data)
+        system_prompt, output_format, user_prompt = prepare_one_prompt(cfg, support_prompt, q_data)
 
-        generation = get_llm_response(cfg , system_prompt: str, user_prompt: str)
-        generation = format_generation(model.generate(prompt=prompt))
+        generation = get_llm_response(cfg , system_prompt, user_prompt, output_format)
 
         logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
 
@@ -111,8 +109,6 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
     n_runs = cfg.get("runs", 1)
 
     for model_name in model_names:
-        m_name = cfg.get(model_name).name
-        model = load_model(m_name, base_url)
         for n_demo in n_demos:
             for n_run in range(n_runs):
                 results_file = get_model_task_corpus_results_file(
@@ -124,7 +120,6 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
                     query_dataset = prepare_query_dataset(n_queries, cfg)
                     results = generate(
                         cfg=cfg,
-                        model=model,
                         support_dataset=support_dataset,
                         query_dataset=query_dataset
                     )
@@ -136,4 +131,3 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
                     del results
                 else:
                     logger.info(f"experiment file {results_file} already exist")
-        del model

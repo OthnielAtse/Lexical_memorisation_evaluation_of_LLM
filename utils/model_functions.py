@@ -8,9 +8,10 @@ def load_model(model_name : str, base_url: str) -> OllamaModel:
     return model
 
     
-def get_llm_response(cfg , system_prompt: str, user_prompt: str) -> str :
-
-    model_name = cfg.get('model').name
+def get_llm_response(cfg , system_prompt: str, user_prompt: str, output_format: dict) -> str :
+    
+    model_n = cfg.get('model')
+    model_name = cfg.get(model_n).name # à gérer
     base_url = cfg.base_url
 
     def llm(system_prompt: str, user_prompt: str, **kwargs):
@@ -19,15 +20,13 @@ def get_llm_response(cfg , system_prompt: str, user_prompt: str) -> str :
         gen = model.generate(prompt)
         return gen
     
-    task = cfg.get('task', 'w2d')
-    desc = f"{task}_desc_template"
-
     res = parse_yaml(system_prompt = system_prompt,
                 user_prompt = user_prompt, 
-                output_format={"lexeme": desc},
+                output_format= output_format,
                 llm = llm,
                 debug = False) 
     
-    res = {'lexeme' : str(llm(system_prompt, user_prompt))} if not res else res
+    res = {'gen' : str(llm(system_prompt, user_prompt)).strip()} if not res else res
+    
 
-    return res['lexeme']
+    return res['gen'] 

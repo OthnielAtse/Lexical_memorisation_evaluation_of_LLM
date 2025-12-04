@@ -40,13 +40,14 @@ def test_ollama() -> None :
                         or 'deny', nothing else."""
   
     # user_prompt = " given to excess in consumption of especially food or drink can be called as ?"
-    desc = " "
+    desc = " corresponding the lexeme with the given defition, str"
     datas = all_things_dataset(cfg)
 
     for i, data in enumerate(datas) :
         deft = data['description']
         user_prompt = "Give the lexeme corresponding to the following defintion : " + deft 
-        res = get_llm_response(cfg, system_prompt, user_prompt)
+
+        res = get_llm_response(cfg, system_prompt, user_prompt, {'gen': desc})
         
         
         print(f"response {i} : \n {res} <=> {data['word']} ")

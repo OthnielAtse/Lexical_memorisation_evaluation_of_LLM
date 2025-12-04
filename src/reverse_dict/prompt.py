@@ -5,65 +5,74 @@ from omegaconf import DictConfig
 
 def get_support_template(cfg: DictConfig) -> str:
     task = cfg.get("task", "d2w")
-    if task == "d2w":
-        support_template = cfg.d2w_s_template
-    elif task == "nw":
-        support_template = cfg.nw_s_template
-    elif task == "w2w":
-        support_template = cfg.w2w_s_template
-    elif task == "analogy":
-        support_template = cfg.analogy_s_template
+
+    if task in ["d2w", "w2w", "nw", "analogy"] :
+        s_template     = f"{task}_s_template"
+        s_template = cfg.get(s_template)
     else:
         raise ValueError(f"Task {task} not recognized.")
-    return support_template
+    
+    return s_template
 
 
-def get_query_template(cfg: DictConfig) -> str:
+def get_templates(cfg: DictConfig) -> Tuple[str, str, str]:
     task = cfg.get("task", "d2w")
-    if task == "d2w": # d2w : description to word
-        query_template = cfg.d2w_q_template
-    elif task == "w2w": # w2w : word to word
-        query_template = cfg.w2w_q_template
-    elif task == "nw": # nw : non word
-        query_template = cfg.nw_q_template
-    elif task == "analogy":
-        query_template = cfg.analogy_q_template
-    else:
-        raise ValueError(f"Task {task} not recognized.")
-    return query_template
 
+    if task in ["d2w", "w2w", "nw", "analogy"]:
+        system_prompt  = f"{task}_system_prompt"
+        q_template     = f"{task}_q_template"
+        desc_template  = f"{task}_desc_template"
 
-def get_desc_tag(cfg: DictConfig) -> str:
-    task = cfg.get("task", "d2w")
-    if task == "d2w":
-        desc_tag = cfg.t_nl_desc
-    if task == "w2w":
-        desc_tag = cfg.t_nl_desc
-    else:
-        desc_tag = None
+        system_prompt  = cfg.get(system_prompt)
+        q_template     = cfg.get(q_template)
+        desc_template  = cfg.get(desc_template)
         
-    return desc_tag
+        output_format = {'gen' : desc_template}
+
+    else:
+        raise ValueError(f"Task {task} not recognized.")
+    
+    
+
+    return system_prompt, q_template, output_format
+
+
 
 
 def fill_in_template(cfg: DictConfig, data: Dict, template: str) -> str:  # noqa
-    word = data["word"]
-    description = data["description"]
-    result = template.replace("$word", word)
-    result = result.replace("$description", description)
+    task = cfg.get('task', 'd2w')
+    if task in ["d2w", "w2w", "nw", "analogy"]:
+        if task == "d2w" :
+            word = data["word"]
+            description = data["description"]
+            result = template.replace("$word", word)
+            result = result.replace("$description", description)
+        elif task == "w2w" :
+            word_1 = data["word_1"]
+            word_2 = data["word_2"]
+            result = template.replace("$word_1", word_1)
+            result = template.replace("$word_2", word_2)
+        elif task == "nw" :
+            word = data["word"]
+            result = template.replace("$word", word)
+        elif task == "analogy" :
+            pass
+    else :
+        raise ValueError(f"Task {task} not recognized.")
     return result
 
 
 def prepare_support_prompt(cfg: DictConfig, support_dataset: List) -> str:
-    template = get_support_template(cfg)
+    s_template = get_support_template(cfg)
     prompt = ''
     for data in support_dataset:
-        demo = fill_in_template(cfg, data, template)
+        demo = fill_in_template(cfg, data, s_template)
         prompt = f"{prompt}\n{demo}" if prompt else f"{demo}"
     return prompt
 
 
-def prepare_one_prompt(cfg: DictConfig, support_prompt: str, query_data: Dict) -> Tuple[str, str]:
-    template = get_query_template(cfg)
-    q_prompt = fill_in_template(cfg, query_data, template)
+def prepare_one_prompt(cfg: DictConfig, support_prompt: str, query_data: Dict) -> Tuple[str, str, str, str]:
+    system_prompt, q_template, output_format = get_templates(cfg)
+    q_prompt = fill_in_template(cfg, query_data, q_template)
     prompt = f"{support_prompt}\n{q_prompt}" if support_prompt else q_prompt
-    return prompt
+    return system_prompt, output_format, prompt
