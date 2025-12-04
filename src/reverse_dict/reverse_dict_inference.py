@@ -8,7 +8,7 @@ from omegaconf import DictConfig
 from src import merge_config
 from utils import CONFIG_FILE_NAME, CONFIG_FILE_PATH, logger, OUTPUT
 from utils.log import progress_bar
-from utils.model_functions import load_model
+from utils.model_functions import load_model, get_llm_response
 from utils.ollama_model import OllamaModel
 from ..corpus.wordnet import all_things_dataset
 from .prompt import prepare_support_prompt, prepare_one_prompt
@@ -74,9 +74,11 @@ def generate(
     support_prompt = prepare_support_prompt(cfg, support_dataset)
     for q_data in progress_bar(logger, query_dataset):
         prompt = prepare_one_prompt(cfg, support_prompt, q_data)
+
+        generation = get_llm_response(cfg , system_prompt: str, user_prompt: str)
         generation = format_generation(model.generate(prompt=prompt))
 
-        logger.info({'generation' :{generation}, 'true lexem': q_data['word'], 'defintion': q_data['description']})
+        logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
 
         results.append({
             "task": cfg.gen_conf.task,

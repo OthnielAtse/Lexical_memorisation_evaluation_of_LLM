@@ -32,9 +32,10 @@ def run_accuracy(
     correct = 0
     for result in results:
         if result["task"] == "d2w":
-            gen = result["generation"]
+            gen = result["generation"].lower()
             if match_criteria == "exact_match":
                 word = result["query_data"]["word"]
+                logger.info(f"word : {word} ==> {gen}")
                 correct = correct + 1 if gen == word else correct
             elif match_criteria == "semantic":
                 synonyms = result["query_data"]["lemmas"]
@@ -78,17 +79,31 @@ def show_accuracy_results(cfg: DictConfig) -> None:
                 file = get_model_task_corpus_results_file(cfg, model_name, task, corpus, n_demo, n_query, n_run)
                 correct, total = run_accuracy(file, match)
                 accuracy.append(correct/total)
-                results.append({
-                    "results file": str(file),
-                    "model": model_name,
-                    "demos": n_demo,
-                    "n_run": n_run,
-                    "correct": correct,
-                    "total": total,
+                results.append( {
+                    'single_run' : {
+                        "results file": str(file),
+                        "model": model_name,
+                        "demos": n_demo,
+                        "n_run": n_run,
+                        "correct": correct,
+                        "total": total,
+                    }
                 })
                 logger.info(f"# {n_run}: {file.name}")
                 logger.info(f"{match} accuracy: {correct} / {total} = {correct / total}")
             logger.info(f"Total accuracy: {statistics.mean(accuracy)}")
+            
+            # Save total run result
+            results.append( {
+                    'total_run' : {
+                        "results file": str(file),
+                        "model": model_name,
+                        "demos": n_demos[0],
+                        "n_run": n_runs,
+                        "total_accuracy": statistics.mean(accuracy),
+                        "total": total,
+                    }
+                })
             results_file = get_accuracy_file(file.name, corpus, match)
             with open(results_file, mode='w', encoding="utf-8") as fp:
                 json.dump(results, fp)

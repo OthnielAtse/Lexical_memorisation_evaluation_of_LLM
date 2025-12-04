@@ -40,10 +40,11 @@ def _wordnet_dataset_file(cache_path: str, cache_file: str) -> Path:
 
 def format_wordnet_synset(synset: Synset) -> Dict:
     synset_name = synset.name()
-    word = synset.name().split('.')[0]
+    word = synset.name().split('.')[0].replace('_', ' ')
     pos = _unify_wordnet_pos(synset.pos())
     description = synset.definition()
     lemmas = synset.lemma_names()
+    lemmas = [w.replace('_', ' ') for w in lemmas]
     lemmas = [word] + lemmas if word not in lemmas else lemmas
     examples = synset.examples()
     return {
@@ -74,7 +75,7 @@ def wordnet_all_dataset(cache_path: str, config_file: str, reload: bool = False)
         config_path=str(CONFIG_FILE_PATH),
         config_file=CONFIG_FILE_NAME
     ) 
-
+    
     dataset_file = _wordnet_dataset_file(cache_path, cfg[config_file])
     if reload or not dataset_file.is_file():
         dataset = []
@@ -100,7 +101,7 @@ def all_things_dataset(cfg: DictConfig, fmt: str = "wordnet") -> List[Dict]:
     data_file = f"{fmt}_dataset_file" # ex. wordnet_dataset_file
     root_path = CACHE  if fmt=="wordnet" else CORPUS
     task_file = root_path 
-
+    # logger.info(f"config_file {data_file}")
     if fmt == "wordnet" :
         datasets = wordnet_all_dataset(str(task_file), data_file, reload=False)
     elif fmt == "analogy" :

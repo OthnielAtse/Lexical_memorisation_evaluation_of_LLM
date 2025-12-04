@@ -5,12 +5,17 @@ wordnet_dataset_file: "wordnet_dataset.json"
 # --- model configuration ---
 llama2_13b: &llama2_13b
   name: "llama2:13b"
-  key: "llama2_13b"
+  key: "llama2_13b"  
+
+qwen2_5-coder_14b: &qwen2_5-coder_14b
+  name: "qwen2.5-coder:14b"
+  key: "qwen2.5-coder_14b"
 
 model: *llama2_13b
 
 models:
   - *llama2_13b
+  - *qwen2_5-coder_14b
 
 base_url: "http://dockergpu1.pedagogie.sandbox.univ-tours.fr:11434/"
 
@@ -27,13 +32,41 @@ t_nl_desc: "can be called as"  # "can be referred to as"
 # d2w_s_template: "$description ${t_nl_desc} $word"
 # d2w_init_instr: " You are an english language expert, respond with one english lexeme without any comment and explanation.
 #                   According to the given definition give the corresponding lexeme."
-d2w_s_template: "$description ${t_desc} $word"
-d2w_q_template: "You are an English lexical expert.
-                 Given the definition below, return the corresponding English lexeme.
-                 Output only one lexeme. No phrases, no comments, no punctuation.
-                 Do not output more than one word. Output nothing except the lexeme
+# system_prompt : "You are an English lexical expert. You will receive definitions or questions. Respond with
+#                  No explanations, no comments, no punctuation, no line breaks."
 
-                 $description ${t_desc}"
+g_system_prompt : "You are an English lexical expert"
+
+d2w_output_format : ""
+d2w_system_prompt : " ${g_system_prompt}. You will receive definitions or questions. Given the definition, 
+                        return the corresponding English lexeme. Do not output more than one word.
+                        No explanations, no comments, no punctuation, no line breaks are needed.
+                        if you are unable to respond in one lexem, juste output 'deny'. So you have two possibility : either le lexeme
+                        or 'deny', nothing else."
+d2w_s_template:    "$description ${t_nl_desc} $word"
+d2w_q_template:    "Give the lexeme corresponding to the following defintion : $description" 
+d2w_desc_template: "corresponding lexeme to the given defintion, str"
+
+
+w2w_output_format : ""
+w2w_system_prompt : "${g_system_prompt}. "
+w2w_s_template:    "are '$word' and '$word' semantically close ? Yes"
+w2w_q_template:    "Please respond with 'Yes or 'No' to the following question: Is '$word' an
+                   existing word in English ?"
+w2w_desc_template: "corresponding lexeme to the given defintion, str"
+
+
+nw_output_format : ""
+nw_system_prompt : "${g_system_prompt}."
+nw_s_template:   "Please respond with 'Yes or 'No' to the following question: Is '$word' an
+                 existing word in English ?"
+nw_q_template:   "Please respond with 'Yes or 'No' to the following question : are '$word' and '$word'
+                 semantically close ?"
+nw_desc_template: "corresponding lexeme to the given defintion, str"
+
+
+
+ 
 
 # --- embedding configuration ---
 # datasets

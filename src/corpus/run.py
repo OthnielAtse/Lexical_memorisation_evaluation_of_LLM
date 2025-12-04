@@ -16,6 +16,7 @@ def wordnet(cfg: DictConfig) -> None:
     data_file = f"{fmt}_dataset_file" # ex. wordnet_dataset_file
     # root_path = CACHE  if fmt=="wordnet" else CORPUS
     # task_file = root_path 
+    logger.info(f"config_file {data_file}")
     dataset = wordnet_all_dataset(cfg.cache_path, data_file, reload=True)
     n_with_examples = 0
     for data in dataset:
