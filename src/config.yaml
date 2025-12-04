@@ -7,15 +7,15 @@ llama2_13b: &llama2_13b
   name: "llama2:13b"
   key: "llama2_13b"  
 
-qwen2_5-coder_14b: &qwen2_5-coder_14b
+qwen2_5_coder_14b: &qwen2_5_coder_14b
   name: "qwen2.5-coder:14b"
-  key: "qwen2.5-coder_14b"
+  key: "qwen2_5_coder_14b"
 
 model: *llama2_13b
 
 models:
   - *llama2_13b
-  - *qwen2_5-coder_14b
+  - *qwen2_5_coder_14b
 
 base_url: "http://dockergpu1.pedagogie.sandbox.univ-tours.fr:11434"
 

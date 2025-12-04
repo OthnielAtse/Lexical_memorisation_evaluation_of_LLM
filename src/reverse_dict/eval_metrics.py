@@ -49,7 +49,7 @@ def run_accuracy(
 def show_accuracy_results(cfg: DictConfig) -> None: 
     cfg = merge_config(str(CONFIG_FILE_PATH), CONFIG_FILE_NAME, cfg)
     # - models
-    model_names = cfg.get("model", "llama2_13b").key
+    model_names = cfg.get("model_name", "llama2_13b")
     if isinstance(model_names, str):
         model_names = [model_names]
     # - task
@@ -72,11 +72,14 @@ def show_accuracy_results(cfg: DictConfig) -> None:
     results = []
     for m_name in model_names:
         model_name = cfg.get(m_name).key
+        print('n_name',m_name)
+        print('model_name', model_name)
         for n_demo in n_demos:
             accuracy = []
             for n_run in range(n_runs):
                 
                 file = get_model_task_corpus_results_file(cfg, model_name, task, corpus, n_demo, n_query, n_run)
+                print(file)
                 correct, total = run_accuracy(file, match)
                 accuracy.append(correct/total)
                 results.append( {

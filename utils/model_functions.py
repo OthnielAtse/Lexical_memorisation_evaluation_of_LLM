@@ -10,7 +10,7 @@ def load_model(model_name : str, base_url: str) -> OllamaModel:
     
 def get_llm_response(cfg , system_prompt: str, user_prompt: str, output_format: dict) -> str :
     
-    model_n = cfg.get('model')
+    model_n = cfg.get('model_name')
     model_name = cfg.get(model_n).name # à gérer
     base_url = cfg.base_url
 

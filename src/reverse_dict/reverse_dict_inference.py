@@ -90,8 +90,7 @@ def generate(
 def run_gen_reverse_dict(cfg: DictConfig) -> None:
     # cfg = merge_config(str(CONFIG_FILE_PATH), CONFIG_FILE_NAME, cfg)
     # - models
-    base_url = cfg.get("base_url")
-    model_names = cfg.get("model", "llama2_13b")
+    model_names = cfg.get("model_name", "llama2_13b")
     # logger.info(f"model name {model_names}")
     if isinstance(model_names, str):
         model_names = [model_names]
