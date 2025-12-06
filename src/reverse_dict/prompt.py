@@ -1,5 +1,4 @@
 from typing import List, Dict, Tuple
-
 from omegaconf import DictConfig
 
 
@@ -39,7 +38,7 @@ def get_templates(cfg: DictConfig) -> Tuple[str, str, str]:
 
 
 
-def fill_in_template(cfg: DictConfig, data: Dict, template: str) -> str:  # noqa
+def fill_in_template(cfg: DictConfig, data: Dict, template: str) -> str:  
     task = cfg.get('task', 'd2w')
     if task in ["d2w", "w2w", "nw", "analogy"]:
         if task == "d2w" :

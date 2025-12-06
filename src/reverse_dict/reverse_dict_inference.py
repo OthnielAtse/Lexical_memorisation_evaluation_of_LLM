@@ -1,12 +1,10 @@
 import pickle
 import random
 from pathlib import Path
-import string
 from typing import List
 from omegaconf import DictConfig
 
-from src import merge_config
-from utils import CONFIG_FILE_NAME, CONFIG_FILE_PATH, CORPUS, logger, OUTPUT
+from utils import  logger, OUTPUT
 from utils.log import progress_bar
 from utils.model_functions import  get_llm_response
 from ..corpus.utils import all_things_dataset
@@ -68,11 +66,6 @@ def prepare_query_dataset(n_query: int, cfg: DictConfig) -> List:
     random.shuffle(indices)
     n_query = len(indices) if n_query == 0 else n_query
     return [all_dataset[i] for i in indices[:n_query]]
-
-# def format_generation(generation: str) -> str:
-#     format_generation = generation.strip().rstrip(string.punctuation)
-#     # format_generation = format_generation.split(".")[-1]
-#     return format_generation
     
 
 # -------------------- Model Functions --------------------
@@ -89,7 +82,7 @@ def generate(
         generation = get_llm_response(cfg , system_prompt, user_prompt, output_format)
         task = cfg.get('task', 'd2w')
         if task == "d2w":
-            logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
+            logger.info({'generation' :{generation}, 'answer': q_data['word'], 'def': q_data['description']})
         elif task == "nw":
             logger.info({'generation' :{generation}, 'answer': q_data['answer'], 'word': q_data['word']})
         elif task == "w2w":
@@ -105,7 +98,7 @@ def generate(
 
 # -------------------- Main Functions --------------------
 def run_gen_reverse_dict(cfg: DictConfig) -> None:
-    # cfg = merge_config(str(CONFIG_FILE_PATH), CONFIG_FILE_NAME, cfg)
+    
     # - models
     model_names = cfg.get("model_name", "llama2_13b")
     # logger.info(f"model name {model_names}")
@@ -123,6 +116,8 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
     n_queries = cfg.get("queries", 0)
     # - runs
     n_runs = cfg.get("runs", 1)
+
+    logger.info(f"\n Begining of {task} experimentation step")
 
     for model_name in model_names:
         for n_demo in n_demos:
@@ -146,3 +141,5 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
                     del results
                 else:
                     logger.info(f"experiment file {results_file} already exist")
+                    logger.info(f"\n End of {task} Evaluation Step ")
+

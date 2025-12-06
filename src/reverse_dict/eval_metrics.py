@@ -3,6 +3,7 @@ import pickle
 import statistics
 from pathlib import Path
 from typing import Tuple
+from collections import defaultdict
 
 from omegaconf import DictConfig
 
@@ -11,6 +12,8 @@ from utils import logger
 from src import merge_config
 from utils import CONFIG_FILE_PATH, CONFIG_FILE_NAME
 
+
+
 def get_accuracy_file(file_name: str, corpus: str) -> Path:
     # Return path to save accuracy results
     path = get_task_root(corpus) / "result"
@@ -18,27 +21,22 @@ def get_accuracy_file(file_name: str, corpus: str) -> Path:
     file = path / f"accuracy_{file_name.split(".")[0]}.json"
     return file
 
-def get_d2w_accuracy(results: list, task: str, pos_dict: dict) -> Tuple[dict, dict] :
+def get_d2w_accuracy(results: list, task: str) -> Tuple[dict, dict] :
     
     single_word_ouput_results = []
     is_in_def = 0 # count response containing in the definition 
     exact_correct = 0
     contain_correct = 0
     semantic_correct = 0
-    correct = 0
-    pos_set = set() 
+    pos_dict = defaultdict(int)
 
     for result in results:
         pos = result["query_data"]["pos"]
-        pos_set.add(pos)
-
         word = result["query_data"]["word"]
         gen = result["generation"].lower()
 
         # if increment by 1 if gen is contained in the given defintion
         is_in_def = is_in_def + 1 if gen in result["query_data"]["description"].lower() else is_in_def
-
-        # logger.info(f"word : {word} ==> {gen}")
 
         # Exact match part 
         is_exact = gen == word    
@@ -69,7 +67,6 @@ def get_d2w_accuracy(results: list, task: str, pos_dict: dict) -> Tuple[dict, di
             })
 
     total = len(results)
-    final_pos = {k: v for k, v in pos_dict.items() if k in pos_set}
     output = {
             "exact_correct"     : exact_correct,
             "semantic_correct"  : semantic_correct,
@@ -79,14 +76,13 @@ def get_d2w_accuracy(results: list, task: str, pos_dict: dict) -> Tuple[dict, di
             "exact_accuracy"    : exact_correct/total, # accuracy for single run
             "semantic_accuracy" : semantic_correct/total,
             "contain_accuracy"  : contain_correct/total,                
-            "pos"               : final_pos, # pos dictionnary
+            "pos"               : pos_dict, # pos dictionnary
             }
              
     return output, single_word_ouput_results
 
 
 def get_nw_accuracy(results: list, task: str) -> Tuple[dict, dict] :
-    from collections import defaultdict
 
     pos_dict = defaultdict(int)
 
@@ -179,19 +175,8 @@ def run_accuracy(
     else:
         raise FileNotFoundError(f"File {experiment_file} not exist")
 
-    pos_dict = {
-        "NOUN"  : 0,
-        "VERB"  : 0,
-        "ADV"   : 0 ,
-        "ADJ"   : 0,
-        "CCONJ" : 0,
-        "ADP"   : 0,  # preposition, postposition, etc.
-        "X"     : 0,  # particle, classifier, exclamative, etc.
-        "X"     : 0,  # unknown
-    }
-
     if task == "d2w":
-        output, single_word_ouput_results = get_d2w_accuracy(results, task, pos_dict)
+        output, single_word_ouput_results = get_d2w_accuracy(results, task)
     elif task == "nw":
         output, single_word_ouput_results = get_nw_accuracy(results, task)
     elif task == "w2w":
@@ -221,6 +206,10 @@ def show_accuracy_results(cfg: DictConfig) -> None:
 
     # loop for all models
     results = []
+
+    logger.info(f"\n Begining of {task} Accuracy Evaluation step")
+
+
     for m_name in model_names:
         model_name = cfg.get(m_name).key
         for n_demo in n_demos:
@@ -314,3 +303,5 @@ def show_accuracy_results(cfg: DictConfig) -> None:
         del cont_accuracy
     elif task in ["nw", "w2w"]:
         del accuracy
+
+    logger.info(f"\n End of {task} Accuracy Evaluation step")
