@@ -69,10 +69,10 @@ def prepare_query_dataset(n_query: int, cfg: DictConfig) -> List:
     n_query = len(indices) if n_query == 0 else n_query
     return [all_dataset[i] for i in indices[:n_query]]
 
-def format_generation(generation: str) -> str:
-    format_generation = generation.strip().rstrip(string.punctuation)
-    # format_generation = format_generation.split(".")[-1]
-    return format_generation
+# def format_generation(generation: str) -> str:
+#     format_generation = generation.strip().rstrip(string.punctuation)
+#     # format_generation = format_generation.split(".")[-1]
+#     return format_generation
     
 
 # -------------------- Model Functions --------------------
@@ -92,6 +92,8 @@ def generate(
             logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
         elif task == "nw":
             logger.info({'generation' :{generation}, 'answer': q_data['answer'], 'word': q_data['word']})
+        elif task == "w2w":
+            logger.info({'generation' :{generation}, 'answer': q_data['is_close'], 'word_1': q_data['word_1'], 'word_2': q_data['word_2']})
           
         results.append({
             "task": cfg.get('task', 'd2w'),

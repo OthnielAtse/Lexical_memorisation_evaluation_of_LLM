@@ -50,8 +50,10 @@ def fill_in_template(cfg: DictConfig, data: Dict, template: str) -> str:  # noqa
         elif task == "w2w" :
             word_1 = data["word_1"]
             word_2 = data["word_2"]
+            answer = data["is_close"]
             result = template.replace("$word_1", word_1)
             result = template.replace("$word_2", word_2)
+            result = template.replace("$answer", answer)
         elif task == "nw" :
             word = data["word"]
             answer = data["answer"] 

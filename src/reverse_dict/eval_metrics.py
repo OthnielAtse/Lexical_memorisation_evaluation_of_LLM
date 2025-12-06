@@ -97,13 +97,13 @@ def get_nw_accuracy(results: list, task: str) -> Tuple[dict, dict] :
         pos = result["query_data"]["pos"]
 
         word = result["query_data"]["word"]
-        answer = result["query_data"]["answer"]
+        answer = result["query_data"]["answer"].lower()
         gen = result["generation"].lower()
 
         # increment by 1 accordind to the pos
         if gen == answer :
             correct = correct + 1
-            pos_dict[pos] = pos_dict[pos] + 1    
+            pos_dict[f"{pos}"] = pos_dict[f"{pos}"] + 1    
 
         single_word_ouput_results.append({
                 "word"           : word,
@@ -122,6 +122,50 @@ def get_nw_accuracy(results: list, task: str) -> Tuple[dict, dict] :
              
     return output, single_word_ouput_results
 
+
+def get_w2w_accuracy(results: list, task: str) -> Tuple[dict, dict] :
+    from collections import defaultdict
+
+    pos_dict = defaultdict(int)
+
+    single_word_ouput_results = []
+    correct = 0
+
+    for result in results:
+        word_1_pos = result["query_data"]["word_1_pos"]
+        word_2_pos = result["query_data"]["word_2_pos"]
+
+        word_1 = result["query_data"]["word_2"]
+        word_2 = result["query_data"]["word_2"]
+
+        answer = result["query_data"]["is_close"].lower()
+
+        gen = result["generation"].lower()
+
+        # increment by 1 accordind to the pos
+        if gen == answer :
+            correct = correct + 1
+            pos_dict[word_1_pos] = pos_dict[word_1_pos] + 1  
+            pos_dict[word_2_pos] = pos_dict[word_2_pos] + 1   
+
+        single_word_ouput_results.append({
+                "word_1"         : word_1,
+                "word_2"         : word_2,
+                "generation"     : gen,
+                "task"           : task,
+                "word_1_pos"     : word_1_pos,
+                "word_2_pos"     : word_2_pos
+            })
+
+    total = len(results)
+    output = {
+            "correct"           : correct,
+            "total"             : total,
+            "accuracy"          : correct/total, # accuracy for single run               
+            "pos"               : pos_dict, # pos dictionnary
+            }
+             
+    return output, single_word_ouput_results
 
 
 def run_accuracy(
@@ -151,7 +195,7 @@ def run_accuracy(
     elif task == "nw":
         output, single_word_ouput_results = get_nw_accuracy(results, task)
     elif task == "w2w":
-        pass
+        output, single_word_ouput_results = get_w2w_accuracy(results, task)
                 
     return output, single_word_ouput_results
 
@@ -205,13 +249,10 @@ def show_accuracy_results(cfg: DictConfig) -> None:
                     logger.info(f"contain match accuracy: {contain_correct} / {total} = {contain_correct / total}")
                     logger.info(f"is in definition accuracy: {is_in_def_correct} / {total} = {is_in_def_correct / total}")
                 
-                elif task == "nw":
+                elif task in ["nw", "w2w"] :
                     correct = output["correct"]
                     accuracy.append(output["accuracy"])
                     logger.info(f"accuracy: {correct} / {total} = {correct / total}")
-                
-                elif task == "w2w":
-                    pass
 
 
                 results.append( {
@@ -243,7 +284,7 @@ def show_accuracy_results(cfg: DictConfig) -> None:
                         }
                     })
                 
-            if task == "nw":
+            if task in ["nw", "w2w"]:
                 logger.info(f"Total accuracy: {statistics.mean(accuracy)}")
                 # Save total run result
                 results.append( {
@@ -271,5 +312,5 @@ def show_accuracy_results(cfg: DictConfig) -> None:
         del ex_accuracy
         del sem_accuracy
         del cont_accuracy
-    elif task =='d2w':
+    elif task in ["nw", "w2w"]:
         del accuracy
