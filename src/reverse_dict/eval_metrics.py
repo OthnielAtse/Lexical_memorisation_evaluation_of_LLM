@@ -6,22 +6,89 @@ from typing import Tuple
 
 from omegaconf import DictConfig
 
-from .reverse_dict_inference import get_task_root, get_model_task_corpus_results_file
+from .reverse_dict_inference import get_model_task_corpus_single_world_results_file, get_task_root, get_model_task_corpus_results_file
 from utils import logger
 from src import merge_config
 from utils import CONFIG_FILE_PATH, CONFIG_FILE_NAME
 
-def get_accuracy_file(file_name: str, corpus: str,  match_criteria: str = "semantic") -> Path:
+def get_accuracy_file(file_name: str, corpus: str) -> Path:
     # Return path to save accuracy results
     path = get_task_root(corpus) / "result"
     path.mkdir(parents=True, exist_ok=True)
-    file = path / f"{match_criteria}_accuracy_{file_name.split(".")[0]}.json"
+    file = path / f"accuracy_{file_name.split(".")[0]}.json"
     return file
+
+def get_d2w_accuracy(results: list, task: str, pos_dict: dict) -> Tuple[dict, dict] :
+    
+    single_word_ouput_results = []
+    is_in_def = 0 # count response containing in the definition 
+    exact_correct = 0
+    contain_correct = 0
+    semantic_correct = 0
+    correct = 0
+    pos_set = set() 
+
+    for result in results:
+        pos = result["query_data"]["pos"]
+        pos_set.add(pos)
+
+        word = result["query_data"]["word"]
+        gen = result["generation"].lower()
+
+        # if increment by 1 if gen is contained in the given defintion
+        is_in_def = is_in_def + 1 if gen in result["query_data"]["description"].lower() else is_in_def
+
+        logger.info(f"word : {word} ==> {gen}")
+
+        # Exact match part 
+        is_exact = gen == word    
+        exact_correct = correct + 1 if is_exact else exact_correct  
+        
+            # Semantic match part 
+        synonyms = result["query_data"]["lemmas"]
+        is_semantic = gen in synonyms  
+        semantic_correct = semantic_correct + 1  if is_semantic else semantic_correct
+        
+            # contain match part 
+        is_contain = gen in word.lower()
+        contain_correct = contain_correct + 1 if is_contain else contain_correct
+
+        # increment by 1 accordind to the pos
+        if is_exact or is_semantic or is_contain:
+            pos_dict[pos] = pos_dict[pos] + 1    
+
+        single_word_ouput_results.append({
+                "word"           : word,
+                "generation"     : gen,
+                "task"           : task,
+                "def_length"     : len(result["query_data"]["description"]),
+                "pos"            : pos,
+                "exact_match"    : is_contain,
+                "semantic_match" : is_semantic,
+                "contain_match"  : is_exact
+            })
+
+    total = len(results)
+    final_pos = {k: v for k, v in pos_dict.items() if k in pos_set}
+    output = {
+            "exact_correct"     : exact_correct,
+            "semantic_correct"  : semantic_correct,
+            "contain_correct"   : contain_correct,
+            "is_in_def"         : is_in_def,
+            "total"             : total,
+            "exact_accuracy"    : exact_correct/total, # accuracy for single run
+            "semantic_accuracy" : semantic_correct/total,
+            "contain_accuracy"  : contain_correct/total,                
+            "pos"               : final_pos, # pos dictionnary
+            }
+             
+    return output, single_word_ouput_results
+
 
 def run_accuracy(
         experiment_file: Path,
-        match_criteria: str = "exact_match",  # exact_match or semantic
-        ) -> Tuple[int, int]:
+        task: str,
+        ) -> Tuple[dict, dict]:
     
     if experiment_file.is_file():
         with open(experiment_file, mode="rb") as fp:
@@ -29,21 +96,25 @@ def run_accuracy(
     else:
         raise FileNotFoundError(f"File {experiment_file} not exist")
 
-    correct = 0
-    for result in results:
-        if result["task"] == "d2w":
-            gen = result["generation"].lower()
-            if match_criteria == "exact_match":
-                word = result["query_data"]["word"]
-                logger.info(f"word : {word} ==> {gen}")
-                correct = correct + 1 if gen == word else correct
-            elif match_criteria == "semantic":
-                synonyms = result["query_data"]["lemmas"]
-                correct = correct + 1 if gen in synonyms else correct
-        else:
-            continue
-    total = len(results)
-    return correct, total
+    pos_dict = {
+        "NOUN"  : 0,
+        "VERB"  : 0,
+        "ADV"   : 0 ,
+        "ADJ"   : 0,
+        "CCONJ" : 0,
+        "ADP"   : 0,  # preposition, postposition, etc.
+        "X"     : 0,  # particle, classifier, exclamative, etc.
+        "X"     : 0,  # unknown
+    }
+
+    if task == "d2w":
+        output, single_word_ouput_results = get_d2w_accuracy(results, task, pos_dict)
+    elif task == "w2w":
+        pass
+    elif task == "nw":
+        pass
+                
+    return output, single_word_ouput_results
 
 
 def show_accuracy_results(cfg: DictConfig) -> None: 
@@ -65,49 +136,64 @@ def show_accuracy_results(cfg: DictConfig) -> None:
     # - runs
     n_runs = cfg.get("runs", 1)
 
-    # - match
-    match = cfg.get("match", "exact_match")
-
     # loop for all models
     results = []
     for m_name in model_names:
         model_name = cfg.get(m_name).key
-        print('n_name',m_name)
-        print('model_name', model_name)
         for n_demo in n_demos:
-            accuracy = []
+            ex_accuracy = []
+            cont_accuracy = []
+            sem_accuracy = []
             for n_run in range(n_runs):
                 
-                file = get_model_task_corpus_results_file(cfg, model_name, task, corpus, n_demo, n_query, n_run)
-                print(file)
-                correct, total = run_accuracy(file, match)
-                accuracy.append(correct/total)
+                file = get_model_task_corpus_results_file(model_name, task, corpus, n_demo, n_query, n_run+1)
+                single_word_results_file = get_model_task_corpus_single_world_results_file(model_name, task, corpus, n_demo, n_query, n_run+1)
+                output, single_word_ouput_results = run_accuracy(file, task)
+                total  =  output['total']
+                exact_correct, semantic_correct,  contain_correct = output["exact_correct"], output["semantic_correct"], output["contain_correct"]
+                ex_accuracy.append(output["exact_accuracy"])
+                sem_accuracy.append(output["semantic_accuracy"])
+                cont_accuracy.append(output["contain_accuracy"])
                 results.append( {
                     'single_run' : {
-                        "results file": str(file),
+                        "results file": str(file.name),
                         "model": model_name,
                         "demos": n_demo,
-                        "n_run": n_run,
-                        "correct": correct,
-                        "total": total,
+                        "n_run": n_run+1,
+                        **output
                     }
                 })
                 logger.info(f"# {n_run}: {file.name}")
-                logger.info(f"{match} accuracy: {correct} / {total} = {correct / total}")
-            logger.info(f"Total accuracy: {statistics.mean(accuracy)}")
+                logger.info(f"exact match accuracy: {exact_correct} / {total} = {exact_correct / total}")
+                logger.info(f"semantic match accuracy: {semantic_correct} / {total} = {semantic_correct / total}")
+                logger.info(f"contain match accuracy: {contain_correct} / {total} = {contain_correct / total}")
+
+            logger.info(f"Total exact match accuracy: {statistics.mean(ex_accuracy)}")
+            logger.info(f"Total semantic match accuracy: {statistics.mean(sem_accuracy)}")
+            logger.info(f"Total contain match accuracy: {statistics.mean(cont_accuracy)}")
             
             # Save total run result
             results.append( {
                     'total_run' : {
-                        "results file": str(file),
+                        "results file": str(file.name),
                         "model": model_name,
                         "demos": n_demos[0],
                         "n_run": n_runs,
-                        "total_accuracy": statistics.mean(accuracy),
+                        "exact match accuracy": statistics.mean(ex_accuracy) ,
+                        "semantic match accuracy": statistics.mean(sem_accuracy),
+                        "contain match accuracy": statistics.mean(cont_accuracy),
                         "total": total,
                     }
                 })
-            results_file = get_accuracy_file(file.name, corpus, match)
+            results_file = get_accuracy_file(file.name, corpus)
             with open(results_file, mode='w', encoding="utf-8") as fp:
                 json.dump(results, fp)
+
+            with open(single_word_results_file, mode='wb') as fp:
+                pickle.dump(single_word_ouput_results, fp)
+
     del results
+    del single_word_ouput_results
+    del ex_accuracy
+    del sem_accuracy
+    del cont_accuracy

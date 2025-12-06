@@ -28,7 +28,6 @@ def get_model_results_file_path(model_name: str, corpus: str) -> Path:
 
 
 def get_model_task_corpus_results_file(
-        cfg: DictConfig,
         model_name: str,
         task: str,
         corpus: str,
@@ -36,11 +35,21 @@ def get_model_task_corpus_results_file(
         n_query: int,
         n_run: int,
 ) -> Path:
-    model_name = cfg[model_name].key
     path = get_model_results_file_path(model_name, corpus)
     file = f"{task}_{corpus}_{n_demo}_{n_query}_{n_run}.pkl"
     return path / file
 
+def get_model_task_corpus_single_world_results_file(
+        model_name: str,
+        task: str,
+        corpus: str,
+        n_demo: int,
+        n_query: int,
+        n_run: int,
+) -> Path:
+    path = get_model_results_file_path(model_name, corpus)
+    file_single_word_results = f"{task}_{corpus}_{n_demo}_{n_query}_{n_run}_single_word.pkl"
+    return path / file_single_word_results
 
 # -------------------- Dataset Functions --------------------
 def prepare_support_dataset(n_demo: int, cfg: DictConfig) -> List:
@@ -79,7 +88,7 @@ def generate(
         logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
 
         results.append({
-            "task": cfg.gen_conf.task,
+            "task": cfg.get('task', 'd2w'),
             "query_data": q_data,
             "generation": generation
         })
@@ -111,7 +120,7 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
         for n_demo in n_demos:
             for n_run in range(n_runs):
                 results_file = get_model_task_corpus_results_file(
-                    cfg, model_name, task, corpus, n_demo, n_queries, n_run
+                    model_name, task, corpus, n_demo, n_queries, n_run+1
                 )
                 logger.info(f"Results file: {results_file}")
                 if not results_file.is_file():
