@@ -1,1 +1,1 @@
-python -m src.run corpus --name=wordnet
+python -m src.run corpus --corpus=wordnet

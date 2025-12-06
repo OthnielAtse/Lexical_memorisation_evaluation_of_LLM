@@ -28,14 +28,12 @@ def _unify_wordnet_pos(pos: str) -> str:
     }
     return mapper.get(pos, 'X')
 
-
 def _wordnet_dataset_file(cache_path: str, cache_file: str) -> Path:
     file_stem = Path(cache_file).stem
     file_ext = Path(cache_file).suffix
     file = f"{file_stem}"
     file = f"{file}_all{file_ext}"
     return Path(cache_path) / file
-
 
 
 def format_wordnet_synset(synset: Synset) -> Dict:
@@ -93,22 +91,7 @@ def wordnet_all_dataset(cache_path: str, config_file: str, reload: bool = False)
     return dataset
 
 
-def all_things_dataset(cfg: DictConfig, fmt: str = "wordnet") -> List[Dict]:
-    """
-    To retrieve data . `wordnet`, `analogy`  .
-    """
 
-    data_file = f"{fmt}_dataset_file" # ex. wordnet_dataset_file
-    root_path = CACHE  if fmt=="wordnet" else CORPUS
-    task_file = root_path 
-    # logger.info(f"config_file {data_file}")
-    if fmt == "wordnet" :
-        datasets = wordnet_all_dataset(str(task_file), data_file, reload=False)
-    elif fmt == "analogy" :
-        datasets = wordnet_all_dataset(str(task_file), data_file, reload=False)
-    else :
-        raise ValueError(f"dataset {fmt} not supported")
-    return datasets
 
 
 

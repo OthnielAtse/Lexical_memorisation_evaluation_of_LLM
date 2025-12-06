@@ -1,6 +1,7 @@
 # --- corpus configuration ---
   # wordnet cache
 wordnet_dataset_file: "wordnet_dataset.json"
+non_word_dataset_file: "non_word_dataset.json"
 
 # --- model configuration ---
 llama2_13b: &llama2_13b
@@ -49,17 +50,17 @@ d2w_desc_template: "corresponding lexeme to the given defintion, str"
 
 w2w_system_prompt : "${g_system_prompt}. "
 w2w_s_template:    "are '$word_1' and '$word_2' semantically close ? '$answer"
-w2w_q_template:    "Please respond with 'Yes or 'No' to the following question: Is '$word' an
-                   existing word in English ?"
+w2w_q_template:   "Please respond with 'Yes or 'No' to the following question : are '$word' and '$word'
+                  semantically close ?"
 w2w_desc_template: "corresponding lexeme to the given defintion, str"
 
 
 nw_system_prompt : "${g_system_prompt}."
 nw_s_template:   "Please respond with 'Yes or 'No' to the following question: Is '$word' an
-                 existing word in English ?"
-nw_q_template:   "Please respond with 'Yes or 'No' to the following question : are '$word' and '$word'
-                 semantically close ?"
-nw_desc_template: "corresponding lexeme to the given defintion, str"
+                 existing word in English ?  $answer"
+nw_q_template:   "Please respond with 'Yes or 'No' to the following question: Is '$word' an
+                   existing word in English ?"
+nw_desc_template: "corresponding response 'Yes' or 'No', str"
 
 
 

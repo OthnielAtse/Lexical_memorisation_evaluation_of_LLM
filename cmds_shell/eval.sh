@@ -1,3 +1,6 @@
+# Aller à la racine du projet 
+cd "$(dirname "$0")/.."
+
 # 1) Load wornet dataset 
 python -m src.run corpus --corpus=wordnet
 
@@ -7,17 +10,21 @@ python -m src.run reverse_dictonnary --lab=inference --func=init_inference --cor
 --model_name=qwen2_5_coder_14b \
 --task=d2w  --runs=3 --demos=1 --queries=23
 
-# python -m src.run reverse_dictonnary --lab=inference --func=match_results --match=exact_match --corpus=wordnet --model=qwen2_5_coder_14b --task=d2w --runs=1 --demos=1 --queries=10
-python -m src.run reverse_dictonnary --lab=inference --func=match_results  --match=exact_match --corpus=wordnet \
---model_name=qwen2_5_coder_14b \
---task=d2w  --runs=3 --demos=1 --queries=23
-
-# python -m src.run reverse_dictonnary --lab=inference --func=match_results --match=semantic --corpus=wordnet --model=qwen2_5_coder_14b --task=d2w --runs=1 --demos=1 --queries=100
-python -m src.run reverse_dictonnary --lab=inference --func=match_results  --match=semantic --corpus=wordnet \
+# python -m src.run reverse_dictonnary --lab=inference --func=match_results --corpus=wordnet --model=qwen2_5_coder_14b --task=d2w --runs=1 --demos=1 --queries=10
+python -m src.run reverse_dictonnary --lab=inference --func=match_results   --corpus=wordnet \
 --model_name=qwen2_5_coder_14b \
 --task=d2w  --runs=3 --demos=1 --queries=23
 
 # ./cmds_shell/eval.sh  to run .sh files
 
 
-# 2) Analogy
+# 2) non_word
+# python -m src.run reverse_dictonnary --lab=inference --func=init_inference --corpus=non_word --model_name=qwen2_5_coder_14b --task=nw --runs=1 --demos=1 --queries=2
+python -m src.run reverse_dictonnary --lab=inference --func=init_inference --corpus=non_word \
+--model_name=qwen2_5_coder_14b \
+--task=nw  --runs=1 --demos=1 --queries=2
+
+# python -m src.run reverse_dictonnary --lab=inference --func=match_results --corpus=non_word --model_name=qwen2_5_coder_14b --task=nw --runs=1 --demos=1 --queries=2
+python -m src.run reverse_dictonnary --lab=inference --func=match_results   --corpus=non_word \
+--model_name=qwen2_5_coder_14b \
+--task=nw  --runs=1 --demos=1 --queries=2

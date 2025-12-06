@@ -38,11 +38,11 @@ def get_d2w_accuracy(results: list, task: str, pos_dict: dict) -> Tuple[dict, di
         # if increment by 1 if gen is contained in the given defintion
         is_in_def = is_in_def + 1 if gen in result["query_data"]["description"].lower() else is_in_def
 
-        logger.info(f"word : {word} ==> {gen}")
+        # logger.info(f"word : {word} ==> {gen}")
 
         # Exact match part 
         is_exact = gen == word    
-        exact_correct = correct + 1 if is_exact else exact_correct  
+        exact_correct = exact_correct + 1 if is_exact else exact_correct  
         
             # Semantic match part 
         synonyms = result["query_data"]["lemmas"]
@@ -85,6 +85,45 @@ def get_d2w_accuracy(results: list, task: str, pos_dict: dict) -> Tuple[dict, di
     return output, single_word_ouput_results
 
 
+def get_nw_accuracy(results: list, task: str) -> Tuple[dict, dict] :
+    from collections import defaultdict
+
+    pos_dict = defaultdict(int)
+
+    single_word_ouput_results = []
+    correct = 0
+
+    for result in results:
+        pos = result["query_data"]["pos"]
+
+        word = result["query_data"]["word"]
+        answer = result["query_data"]["answer"]
+        gen = result["generation"].lower()
+
+        # increment by 1 accordind to the pos
+        if gen == answer :
+            correct = correct + 1
+            pos_dict[pos] = pos_dict[pos] + 1    
+
+        single_word_ouput_results.append({
+                "word"           : word,
+                "generation"     : gen,
+                "task"           : task,
+                "pos"            : pos
+            })
+
+    total = len(results)
+    output = {
+            "correct"           : correct,
+            "total"             : total,
+            "accuracy"          : correct/total, # accuracy for single run               
+            "pos"               : pos_dict, # pos dictionnary
+            }
+             
+    return output, single_word_ouput_results
+
+
+
 def run_accuracy(
         experiment_file: Path,
         task: str,
@@ -109,9 +148,9 @@ def run_accuracy(
 
     if task == "d2w":
         output, single_word_ouput_results = get_d2w_accuracy(results, task, pos_dict)
-    elif task == "w2w":
-        pass
     elif task == "nw":
+        output, single_word_ouput_results = get_nw_accuracy(results, task)
+    elif task == "w2w":
         pass
                 
     return output, single_word_ouput_results
@@ -144,16 +183,37 @@ def show_accuracy_results(cfg: DictConfig) -> None:
             ex_accuracy = []
             cont_accuracy = []
             sem_accuracy = []
+            accuracy = []
             for n_run in range(n_runs):
                 
                 file = get_model_task_corpus_results_file(model_name, task, corpus, n_demo, n_query, n_run+1)
                 single_word_results_file = get_model_task_corpus_single_world_results_file(model_name, task, corpus, n_demo, n_query, n_run+1)
                 output, single_word_ouput_results = run_accuracy(file, task)
                 total  =  output['total']
-                exact_correct, semantic_correct,  contain_correct = output["exact_correct"], output["semantic_correct"], output["contain_correct"]
-                ex_accuracy.append(output["exact_accuracy"])
-                sem_accuracy.append(output["semantic_accuracy"])
-                cont_accuracy.append(output["contain_accuracy"])
+
+                logger.info(f"# {n_run}: {file.name}")
+                if task == "d2w":
+                    exact_correct, semantic_correct = output["exact_correct"], output["semantic_correct"]
+                    contain_correct, is_in_def_correct = output["contain_correct"], output["is_in_def"]
+                    ex_accuracy.append(output["exact_accuracy"])
+                    sem_accuracy.append(output["semantic_accuracy"])
+                    cont_accuracy.append(output["contain_accuracy"])
+
+                    
+                    logger.info(f"exact match accuracy: {exact_correct} / {total} = {exact_correct / total}")
+                    logger.info(f"semantic match accuracy: {semantic_correct} / {total} = {semantic_correct / total}")
+                    logger.info(f"contain match accuracy: {contain_correct} / {total} = {contain_correct / total}")
+                    logger.info(f"is in definition accuracy: {is_in_def_correct} / {total} = {is_in_def_correct / total}")
+                
+                elif task == "nw":
+                    correct = output["correct"]
+                    accuracy.append(output["accuracy"])
+                    logger.info(f"accuracy: {correct} / {total} = {correct / total}")
+                
+                elif task == "w2w":
+                    pass
+
+
                 results.append( {
                     'single_run' : {
                         "results file": str(file.name),
@@ -163,28 +223,41 @@ def show_accuracy_results(cfg: DictConfig) -> None:
                         **output
                     }
                 })
-                logger.info(f"# {n_run}: {file.name}")
-                logger.info(f"exact match accuracy: {exact_correct} / {total} = {exact_correct / total}")
-                logger.info(f"semantic match accuracy: {semantic_correct} / {total} = {semantic_correct / total}")
-                logger.info(f"contain match accuracy: {contain_correct} / {total} = {contain_correct / total}")
+                
+            if task == "d2w":
+                logger.info(f"Total exact match accuracy: {statistics.mean(ex_accuracy)}")
+                logger.info(f"Total semantic match accuracy: {statistics.mean(sem_accuracy)}")
+                logger.info(f"Total contain match accuracy: {statistics.mean(cont_accuracy)}")
 
-            logger.info(f"Total exact match accuracy: {statistics.mean(ex_accuracy)}")
-            logger.info(f"Total semantic match accuracy: {statistics.mean(sem_accuracy)}")
-            logger.info(f"Total contain match accuracy: {statistics.mean(cont_accuracy)}")
+                # Save total run result
+                results.append( {
+                        'total_run' : {
+                            "results file": str(file.name),
+                            "model": model_name,
+                            "demos": n_demos[0],
+                            "n_run": n_runs,
+                            "exact match accuracy": statistics.mean(ex_accuracy) ,
+                            "semantic match accuracy": statistics.mean(sem_accuracy),
+                            "contain match accuracy": statistics.mean(cont_accuracy),
+                            "total": total,
+                        }
+                    })
+                
+            if task == "nw":
+                logger.info(f"Total accuracy: {statistics.mean(accuracy)}")
+                # Save total run result
+                results.append( {
+                        'total_run' : {
+                            "results file": str(file.name),
+                            "model": model_name,
+                            "demos": n_demos[0],
+                            "n_run": n_runs,
+                            "accuracy": statistics.mean(accuracy),
+                            "total": total,
+                        }
+                    })
             
-            # Save total run result
-            results.append( {
-                    'total_run' : {
-                        "results file": str(file.name),
-                        "model": model_name,
-                        "demos": n_demos[0],
-                        "n_run": n_runs,
-                        "exact match accuracy": statistics.mean(ex_accuracy) ,
-                        "semantic match accuracy": statistics.mean(sem_accuracy),
-                        "contain match accuracy": statistics.mean(cont_accuracy),
-                        "total": total,
-                    }
-                })
+
             results_file = get_accuracy_file(file.name, corpus)
             with open(results_file, mode='w', encoding="utf-8") as fp:
                 json.dump(results, fp)
@@ -194,6 +267,9 @@ def show_accuracy_results(cfg: DictConfig) -> None:
 
     del results
     del single_word_ouput_results
-    del ex_accuracy
-    del sem_accuracy
-    del cont_accuracy
+    if task =='d2w':
+        del ex_accuracy
+        del sem_accuracy
+        del cont_accuracy
+    elif task =='d2w':
+        del accuracy

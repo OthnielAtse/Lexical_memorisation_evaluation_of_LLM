@@ -6,23 +6,24 @@ from typing import List
 from omegaconf import DictConfig
 
 from src import merge_config
-from utils import CONFIG_FILE_NAME, CONFIG_FILE_PATH, logger, OUTPUT
+from utils import CONFIG_FILE_NAME, CONFIG_FILE_PATH, CORPUS, logger, OUTPUT
 from utils.log import progress_bar
-from utils.model_functions import load_model, get_llm_response
-from utils.ollama_model import OllamaModel
-from ..corpus.wordnet import all_things_dataset
+from utils.model_functions import  get_llm_response
+from ..corpus.utils import all_things_dataset
 from .prompt import prepare_support_prompt, prepare_one_prompt
 
 
 # -------------------- Files Functions --------------------
 def get_task_root(corpus: str) -> Path:
+    # CORPUS = DATA / "corpus"
+    # CACHE = DATA / "cache"
     path = OUTPUT / corpus
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def get_model_results_file_path(model_name: str, corpus: str) -> Path:
-    path = get_task_root(corpus) / model_name 
+    path = get_task_root(corpus) / model_name
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -53,14 +54,16 @@ def get_model_task_corpus_single_world_results_file(
 
 # -------------------- Dataset Functions --------------------
 def prepare_support_dataset(n_demo: int, cfg: DictConfig) -> List:
-    all_dataset = all_things_dataset(cfg=cfg, fmt="wordnet")
+    corpus = cfg.get('corpus')
+    all_dataset = all_things_dataset(cfg=cfg, fmt=corpus)
     indices = list(range(len(all_dataset)))
     random.shuffle(indices)
     return [all_dataset[i] for i in indices[:n_demo]]
 
 
 def prepare_query_dataset(n_query: int, cfg: DictConfig) -> List:
-    all_dataset = all_things_dataset(cfg=cfg, fmt="wordnet")
+    corpus = cfg.get('corpus')
+    all_dataset = all_things_dataset(cfg=cfg, fmt=corpus)
     indices = list(range(len(all_dataset)))
     random.shuffle(indices)
     n_query = len(indices) if n_query == 0 else n_query
@@ -84,9 +87,12 @@ def generate(
         system_prompt, output_format, user_prompt = prepare_one_prompt(cfg, support_prompt, q_data)
 
         generation = get_llm_response(cfg , system_prompt, user_prompt, output_format)
-
-        logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
-
+        task = cfg.get('task', 'd2w')
+        if task == "d2w":
+            logger.info({'generation' :{generation}, '<=>': q_data['word'], 'def': q_data['description']})
+        elif task == "nw":
+            logger.info({'generation' :{generation}, 'answer': q_data['answer'], 'word': q_data['word']})
+          
         results.append({
             "task": cfg.get('task', 'd2w'),
             "query_data": q_data,
@@ -122,7 +128,6 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
                 results_file = get_model_task_corpus_results_file(
                     model_name, task, corpus, n_demo, n_queries, n_run+1
                 )
-                logger.info(f"Results file: {results_file}")
                 if not results_file.is_file():
                     support_dataset = prepare_support_dataset(n_demo, cfg)
                     query_dataset = prepare_query_dataset(n_queries, cfg)
