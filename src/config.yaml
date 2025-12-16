@@ -10,19 +10,56 @@ llama2_13b: &llama2_13b
   name: "llama2:13b"
   key: "llama2_13b"  
 
+llama3_1_8b: &llama3_1_8b
+  name: "llama3.1:8b"
+  key: "llama3_1_8b"  
+
+llama3_2_latest: &llama3_2_latest
+  name: "llama3.2:latest"
+  key: "llama3_2_latest"  
+
+mistral_7b: &mistral_7b
+  name: "mistral:7b"
+  key: "mistral_7b"  
+
+mistral_small_latest: &mistral_small_latest
+  name: "mistral-small:latest"
+  key: "mistral_small_latest"  
+
+mistral_nemo_latest: &mistral_nemo_latest
+  name: "mistral-nemo:latest"
+  key: "mistral_nemo_latest"  
+
+mistral_latest: &mistral_latest
+  name: "mistral:latest"
+  key: "mistral_latest"  
+
 qwen2_5_coder_14b: &qwen2_5_coder_14b
   name: "qwen2.5-coder:14b"
   key: "qwen2_5_coder_14b"
 
-model: *llama2_13b
+deepseek_r1_latest: &deepseek_r1_latest
+  name: "deepseek-r1:latest"
+  key: "deepseek_r1_latest"
 
 models:
   - *llama2_13b
+  - *llama3_1_8b
+  - *llama3_2_latest
+  - *mistral_7b
+  - *mistral_small_latest
+  - *mistral_nemo_latest
+  - *mistral_latest
   - *qwen2_5_coder_14b
+  - *deepseek_r1_latest
+
 
 base_url: "http://dockergpu1.pedagogie.sandbox.univ-tours.fr:11434"
 
 config_file : "config.yaml"
+
+freq_api_base_url : "https://api.ngrams.dev/eng/search"
+
 
 # --- template configuration ---
 # tag setting

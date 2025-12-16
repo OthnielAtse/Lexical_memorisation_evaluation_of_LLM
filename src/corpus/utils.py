@@ -1,11 +1,14 @@
 from pathlib import Path
 from typing import Dict, List
 from omegaconf import DictConfig
+import requests
 
 from src.corpus.non_word import non_word_all_dataset
 from src.corpus.word_2_word import word_2_word_all_dataset
 from src.corpus.wordnet import wordnet_all_dataset
 from utils import CACHE, CORPUS
+
+
 
 
 

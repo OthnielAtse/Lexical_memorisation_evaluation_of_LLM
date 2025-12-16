@@ -1,7 +1,8 @@
+import json
 import pickle
 import random
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 from omegaconf import DictConfig
 
 from utils import  logger, OUTPUT
@@ -20,34 +21,34 @@ def get_task_root(corpus: str) -> Path:
     return path
 
 
-def get_model_results_file_path(model_name: str, corpus: str) -> Path:
-    path = get_task_root(corpus) / model_name
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+# def get_model_results_file_path(model_name: str, corpus: str) -> Path:
+#     path = get_task_root(corpus) / model_name
+#     path.mkdir(parents=True, exist_ok=True)
+#     return path
 
 
 def get_model_task_corpus_results_file(
-        model_name: str,
+        file_extension: str,
         task: str,
         corpus: str,
         n_demo: int,
         n_query: int,
         n_run: int,
 ) -> Path:
-    path = get_model_results_file_path(model_name, corpus)
-    file = f"{task}_{corpus}_{n_demo}_{n_query}_{n_run}.pkl"
+    path = get_task_root(corpus)
+    file = f"{task}_{corpus}_{n_demo}_{n_query}_{n_run}.{file_extension}"
     return path / file
 
 def get_model_task_corpus_single_world_results_file(
-        model_name: str,
+        file_extension: str,
         task: str,
         corpus: str,
         n_demo: int,
         n_query: int,
         n_run: int,
 ) -> Path:
-    path = get_model_results_file_path(model_name, corpus)
-    file_single_word_results = f"{task}_{corpus}_{n_demo}_{n_query}_{n_run}_single_word.pkl"
+    path = get_task_root(corpus)
+    file_single_word_results = f"{task}_{corpus}_{n_demo}_{n_query}_{n_run}_single_word.{file_extension}"
     return path / file_single_word_results
 
 # -------------------- Dataset Functions --------------------
@@ -71,6 +72,7 @@ def prepare_query_dataset(n_query: int, cfg: DictConfig) -> List:
 # -------------------- Model Functions --------------------
 def generate(
         cfg: DictConfig,
+        model: str,
         support_dataset: List,
         query_dataset: List
 ) -> List:
@@ -90,6 +92,7 @@ def generate(
           
         results.append({
             "task": cfg.get('task', 'd2w'),
+            "model": model,
             "query_data": q_data,
             "generation": generation
         })
@@ -123,23 +126,33 @@ def run_gen_reverse_dict(cfg: DictConfig) -> None:
         for n_demo in n_demos:
             for n_run in range(n_runs):
                 results_file = get_model_task_corpus_results_file(
-                    model_name, task, corpus, n_demo, n_queries, n_run+1
+                    "json", task, corpus, n_demo, n_queries, n_run+1
                 )
+
+                support_dataset = prepare_support_dataset(n_demo, cfg)
+                query_dataset = prepare_query_dataset(n_queries, cfg)
+                results = generate(
+                    cfg=cfg,
+                    model=model_name,
+                    support_dataset=support_dataset,
+                    query_dataset=query_dataset
+                )
+
                 if not results_file.is_file():
-                    support_dataset = prepare_support_dataset(n_demo, cfg)
-                    query_dataset = prepare_query_dataset(n_queries, cfg)
-                    results = generate(
-                        cfg=cfg,
-                        support_dataset=support_dataset,
-                        query_dataset=query_dataset
-                    )
-                    with open(results_file, mode="wb") as fp:
-                        pickle.dump(results, fp)
+                    with open(results_file, mode='w', encoding="utf-8") as fp:
+                        json.dump(results, fp, ensure_ascii=False, indent=2)
                         logger.info(f"Save experiment results to {results_file.name}")
-                    del support_dataset
-                    del query_dataset
-                    del results
+                    
                 else:
-                    logger.info(f"experiment file {results_file} already exist")
-                    logger.info(f"\n End of {task} Evaluation Step ")
+                    with open(results_file, mode='r', encoding="utf-8") as fp:
+                        data = json.load(fp)
+                        data.extend(results)
+                        with open(results_file, "w", encoding="utf-8") as fp:
+                            json.dump(data, fp, ensure_ascii=False, indent=2)
+                            logger.info(f"experiment file {results_file} already exist")
+                            logger.info(f"\n End of {task} Evaluation Step ")
+
+                del support_dataset
+                del query_dataset
+                del results
 

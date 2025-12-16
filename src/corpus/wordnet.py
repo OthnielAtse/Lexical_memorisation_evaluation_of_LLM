@@ -3,6 +3,7 @@ from pathlib import Path
 
 from omegaconf import DictConfig
 from src import init_config
+from src.corpus import fetch_ngram_data_case_insensitive
 from utils.log import progress_bar
 from utils import CACHE, CONFIG_FILE_NAME, CONFIG_FILE_PATH, CORPUS, logger
 
@@ -36,7 +37,7 @@ def _wordnet_dataset_file(cache_path: str, cache_file: str) -> Path:
     return Path(cache_path) / file
 
 
-def format_wordnet_synset(synset: Synset) -> Dict:
+def format_wordnet_synset(cfg:DictConfig, synset: Synset) -> Dict:
     synset_name = synset.name()
     word = synset.name().split('.')[0].replace('_', ' ')
     pos = _unify_wordnet_pos(synset.pos())
@@ -45,6 +46,7 @@ def format_wordnet_synset(synset: Synset) -> Dict:
     lemmas = [w.replace('_', ' ') for w in lemmas]
     lemmas = [word] + lemmas if word not in lemmas else lemmas
     examples = synset.examples()
+    # word_abs_freq = fetch_ngram_data_case_insensitive(cfg, word)
     return {
         "synset": synset_name,
         "word": word,
@@ -52,6 +54,7 @@ def format_wordnet_synset(synset: Synset) -> Dict:
         "description": description,
         "lemmas": lemmas,
         "examples": examples,
+        # "freq": word_abs_freq
     }
 
 
@@ -82,7 +85,7 @@ def wordnet_all_dataset(cache_path: str, config_file: str, reload: bool = False)
                 iterator=wn.all_synsets(),
                 desc="Loading wordnet corpus ..."
         ):
-            dataset.append(format_wordnet_synset(synset))
+            dataset.append(format_wordnet_synset(cfg, synset))
         with open(dataset_file, mode='w', encoding="utf-8") as fp:
             json.dump(dataset, fp)
     else:

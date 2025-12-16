@@ -51,13 +51,13 @@ def fill_in_template(cfg: DictConfig, data: Dict, template: str) -> str:
             word_2 = data["word_2"]
             answer = data["is_close"]
             result = template.replace("$word_1", word_1)
-            result = template.replace("$word_2", word_2)
-            result = template.replace("$answer", answer)
+            result = result.replace("$word_2", word_2)
+            result = result.replace("$answer", answer)
         elif task == "nw" :
             word = data["word"]
             answer = data["answer"] 
             result = template.replace("$word", word)
-            result = template.replace("$answer", answer)
+            result = result.replace("$answer", answer)
         elif task == "analogy" :
             pass
     else :
@@ -74,7 +74,7 @@ def prepare_support_prompt(cfg: DictConfig, support_dataset: List) -> str:
     return prompt
 
 
-def prepare_one_prompt(cfg: DictConfig, support_prompt: str, query_data: Dict) -> Tuple[str, str, str, str]:
+def prepare_one_prompt(cfg: DictConfig, support_prompt: str, query_data: Dict) -> Tuple[str, str, str]:
     system_prompt, q_template, output_format = get_templates(cfg)
     q_prompt = fill_in_template(cfg, query_data, q_template)
     prompt = f"{support_prompt}\n{q_prompt}" if support_prompt else q_prompt
