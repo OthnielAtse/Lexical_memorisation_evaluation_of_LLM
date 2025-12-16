@@ -108,6 +108,7 @@ def get_d2w_accuracy(results: list, task: str) -> Tuple[dict, dict] :
         
         # Semantic match part 
         synonyms = result["query_data"]["lemmas"]
+        synonyms = [lex.lower().rstrip() for lex in synonyms]
         is_semantic = gen in synonyms  
         semantic_correct = semantic_correct + 1  if is_semantic else semantic_correct
         
@@ -138,13 +139,15 @@ def get_d2w_accuracy(results: list, task: str) -> Tuple[dict, dict] :
                 "def_length"         : len(result["query_data"]["description"]),
                 "pos"                : pos,
                 "model"              : model_name,
-                "exact_match"        : is_contain,
+                "exact_match"        : is_exact,
                 "semantic_match"     : is_semantic,
-                "contain_match"      : is_exact,
+                "contain_match"      : is_contain,
                 "is_in_def"          : is_in_def,
                 "wordnet_similarity" : wn_similarity,
                 "spacy_similarity"   : sp_similarity,
-                "freq"               : result["query_data"]["rel_freq"]
+                "freq"               : result["query_data"]["rel_freq"],
+                "definition"         : result["query_data"]["description"],
+                "lemmas"             : result["query_data"]["lemmas"]
             })
 
     total = len(results)
@@ -356,58 +359,61 @@ def show_accuracy_results(cfg: DictConfig) -> None:
             logger.info(f"Total spacy similarity average: {float(f"{statistics.mean(sp_sim_accuracy):.2f}")}")
 
             # Save total run result
-            total_run_res = [{
-                        "results file": str(file.name),
-                        "demos": n_demos[0],
-                        "n_run": n_runs,
-                        "exact match accuracy": statistics.mean(ex_accuracy) ,
-                        "semantic match accuracy": statistics.mean(sem_accuracy),
-                        "contain match accuracy": statistics.mean(cont_accuracy),
-                        "is_in_def accuracy": statistics.mean(is_in_def_accuracy),
-                        "wordnet similarity average": float(f"{statistics.mean(wn_sim_accuracy):.2f}"),
-                        "spacy similarity average": float(f"{statistics.mean(sp_sim_accuracy):.2f}"),
-                        "total": total
-                }]
+            # total_run_res = [{
+            #             "results file": str(file.name),
+            #             "demos": n_demos[0],
+            #             "n_run": n_runs,
+            #             "exact match accuracy": statistics.mean(ex_accuracy) ,
+            #             "semantic match accuracy": statistics.mean(sem_accuracy),
+            #             "contain match accuracy": statistics.mean(cont_accuracy),
+            #             "is_in_def accuracy": statistics.mean(is_in_def_accuracy),
+            #             "wordnet similarity average": float(f"{statistics.mean(wn_sim_accuracy):.2f}"),
+            #             "spacy similarity average": float(f"{statistics.mean(sp_sim_accuracy):.2f}"),
+            #             "total": total
+            #     }]
             
         if task in ["nw", "w2w"]:
             logger.info(f"Total accuracy: {statistics.mean(accuracy)}")
             # Save total run result
-            total_run_res = [{
-                        "results file": str(file.name),
-                        "demos": n_demos[0],
-                        "n_run": n_runs,
-                        "accuracy": statistics.mean(accuracy),
-                        "total": total
-                }]
+            # total_run_res = [{
+            #             "results file": str(file.name),
+            #             "demos": n_demos[0],
+            #             "n_run": n_runs,
+            #             "accuracy": statistics.mean(accuracy),
+            #             "total": total
+            #     }]
         
 
-        # save accuracy results : single run accuracy for over all experimentation
-        results_file = get_accuracy_file(file.name, corpus, 'single_run_accuracy')
-        if not results_file.is_file():
-            with open(results_file, mode='w', encoding="utf-8") as fp:
-                json.dump(results, fp, ensure_ascii=False, indent=2)
-        else:
-            with open(results_file, mode='r', encoding="utf-8") as fp:
-                data = json.load(fp)
-                data.extend(results)
-                with open(results_file, "w", encoding="utf-8") as fp:
-                    json.dump(data, fp, ensure_ascii=False, indent=2)
+        # # save accuracy results : single run accuracy for over all experimentation
+        # results_file = get_accuracy_file(file.name, corpus, 'single_run_accuracy')
+        # if not results_file.is_file():
+        #     with open(results_file, mode='w', encoding="utf-8") as fp:
+        #         json.dump(results, fp, ensure_ascii=False, indent=2)
+        # else:
+        #     with open(results_file, mode='r', encoding="utf-8") as fp:
+        #         data = json.load(fp)
+        #         data.extend(results)
+        #         with open(results_file, "w", encoding="utf-8") as fp:
+        #             json.dump(data, fp, ensure_ascii=False, indent=2)
 
 
-        # save accuracy results : total run accuracy for over all experimentation
-        results_file = get_accuracy_file(file.name, corpus, 'total_run_accuracy')
-        if not results_file.is_file():
-            with open(results_file, mode='w', encoding="utf-8") as fp:
-                json.dump(total_run_res, fp, ensure_ascii=False, indent=2)
-        else:
-            with open(results_file, mode='r', encoding="utf-8") as fp:
-                data = json.load(fp)
-                data.extend(total_run_res)
-                with open(results_file, "w", encoding="utf-8") as fp:
-                    json.dump(data, fp, ensure_ascii=False, indent=2)
+        # # save accuracy results : total run accuracy for over all experimentation
+        # results_file = get_accuracy_file(file.name, corpus, 'total_run_accuracy')
+        # if not results_file.is_file():
+        #     with open(results_file, mode='w', encoding="utf-8") as fp:
+        #         json.dump(total_run_res, fp, ensure_ascii=False, indent=2)
+        # else:
+        #     with open(results_file, mode='r', encoding="utf-8") as fp:
+        #         data = json.load(fp)
+        #         data.extend(total_run_res)
+        #         with open(results_file, "w", encoding="utf-8") as fp:
+        #             json.dump(data, fp, ensure_ascii=False, indent=2)
 
         # save single word results : liste of dict with information and statistics about word and its generation by the model 
         single_word_file = get_accuracy_file(file.name, corpus, "single_word_ouput")
+        # with open(single_word_file, mode='w', encoding="utf-8") as fp:
+        #         json.dump(single_word_ouput_results, fp, ensure_ascii=False, indent=2)
+
         if not single_word_file.is_file():
             with open(single_word_file, mode='w', encoding="utf-8") as fp:
                 json.dump(single_word_ouput_results, fp, ensure_ascii=False, indent=2)
